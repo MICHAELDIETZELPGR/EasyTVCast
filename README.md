@@ -2,9 +2,13 @@
 
 Shows things from your Windows computer on your TV: whatever is on your screen, or your own videos, music and photos. It has big buttons and plain words, and it works with Chromecast, Google TV, Android TV and Roku.
 
+## [Download Easy TV Cast](https://github.com/MICHAELDIETZELPGR/EasyTVCast/raw/main/EasyTVCastSetup.exe)
+
+Click the line above. If your browser warns that the file isn't commonly downloaded, choose **Keep**.
+
 ## Installing it
 
-1. Double-click **Easy TV Cast Setup**.
+1. Open the file you downloaded, **EasyTVCastSetup**.
 2. If a blue box says **Windows protected your PC**, press **More info**, then **Run anyway**. It appears because this is a small home-made app that Microsoft doesn't know.
 3. Press **Install**.
 4. When Windows asks "Do you want to allow this app to make changes?", choose **Yes**. This lets your TV connect to your computer.
@@ -53,6 +57,6 @@ Open Windows **Settings > Apps > Installed apps**, find **Easy TV Cast** and cho
 - **Today's games:** comes from ESPN's public scoreboard feed. It isn't an official service for apps, so it could change or stop.
 - **Privacy:** there are no accounts and no tracking. While something is showing, other devices on the network could fetch that one item, but only if they know its random address.
 - **Logs:** `app-log.txt`, `screen-log.txt` and `web-log.txt` in the `logs` folder where it's installed.
-- **Build:** run `powershell -ExecutionPolicy Bypass -File build.ps1`. The setup file appears in `dist`.
+- **Build:** run `powershell -ExecutionPolicy Bypass -File build.ps1`. The setup file appears in `dist`. Copy it over `EasyTVCastSetup.exe` to update the download.
 - **Test:** run `python tests\test_app.py` with the packages in `requirements.txt` installed.
 - **Other people's software:** see `THIRD-PARTY-NOTICES.txt`.
