@@ -1,0 +1,12 @@
+The Easy TV Cast setup file includes these separate works, under their own licences.
+
+Python 3.13            Python Software Foundation License   https://www.python.org
+                       Full text: runtime\LICENSE.txt
+FFmpeg (ffmpeg.exe)    GNU General Public License v3        https://ffmpeg.org
+                       Unmodified "essentials" build from https://www.gyan.dev/ffmpeg/builds/
+                       Source code: https://github.com/FFmpeg/FFmpeg
+                       Licence: https://www.gnu.org/licenses/gpl-3.0.html
+                       It is run as a separate program and is not linked into this app.
+Python packages        PyChromecast, casttube, zeroconf, ifaddr, imageio-ffmpeg, PyAudioWPatch, protobuf,
+                       requests, urllib3, certifi, idna, charset-normalizer
+                       Licence details: runtime\Lib\site-packages\<package>.dist-info

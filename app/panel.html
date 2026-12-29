@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Easy TV Cast</title><link rel="icon" href="/icon.ico">
+<style>
+:root{--bg:#f4f5f1;--card:#fff;--ink:#16201b;--soft:#46534c;--line:#b9c4bd;--go:#0b5d43;--stop:#a3271b}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:22px/1.45 "Segoe UI",system-ui,sans-serif}
+main{max-width:820px;margin:0 auto;padding:24px}
+h1{font-size:34px;margin:0 0 6px;line-height:1.2}h2{font-size:26px;margin:0 0 8px}p{margin:0 0 14px}
+button,input{font:inherit;color:inherit}
+button{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:12px 22px;min-height:60px;cursor:pointer}
+button:hover{border-color:var(--go)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:4px solid #1a73e8;outline-offset:3px}
+.big{display:block;width:100%;text-align:left;padding:20px 26px;margin-bottom:16px}
+.big b{display:block;font-size:28px;line-height:1.25}.big span{color:var(--soft)}
+.go{background:var(--go);border-color:var(--go);color:#fff}.big.go span{color:#e2f1ea}
+.stop{background:var(--stop);border-color:var(--stop);color:#fff;width:100%;font-size:32px;font-weight:700;min-height:96px;margin:10px 0 20px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:18px 22px;margin-bottom:20px}
+.ok{border-color:var(--go)}.err{border-color:var(--stop);color:var(--stop);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}.row button{flex:1 1 180px}
+.on{background:var(--go);border-color:var(--go);color:#fff}
+ol,ul{margin:0 0 14px;padding-left:1.3em}li{margin-bottom:8px}
+summary{cursor:pointer;padding:12px 0;font-weight:600}
+input{border:2px solid var(--line);border-radius:14px;padding:12px 16px;min-height:60px;width:100%;margin-bottom:12px;background:var(--card)}
+.site{border-top:2px solid var(--line);padding:16px 0;list-style:none}.site b{overflow-wrap:anywhere}.site small{display:block;color:var(--soft);font-size:18px;margin-bottom:10px}
+.site .row{margin:0}#links,#blocked{padding:0}#blocked .site{color:var(--stop)}iframe{width:100%;height:62vh;border:2px solid var(--line);border-radius:14px;background:#fff;margin-bottom:16px}
+#now{font-size:28px;font-weight:600;overflow-wrap:anywhere}
+</style></head><body><main>
+<p class="card err" id="err" role="alert" hidden></p>
+
+<div id="home">
+ <div class="card" id="tvcard" role="status"><h1 id="tvhead">Looking for your TV…</h1><p id="tvtext" style="margin:0"></p>
+  <div id="tvhelp" hidden><ol style="margin-top:10px"><li>Turn the TV on.</li><li>Check that this computer and the TV use the same Wi-Fi.</li><li>Press the button below.</li></ol></div>
+  <div class="row" id="tvs" style="margin:12px 0 0" hidden></div>
+  <button id="scan" style="margin-top:12px" hidden>Look again</button></div>
+ <div id="screens"></div>
+ <button class="big" id="files"><b>Play a video, music or photos</b><span>Choose files that are saved on this computer.</span></button>
+ <button class="big" id="birds" aria-expanded="false"><b>Bird cameras</b><span>Watch live birds on the TV.</span></button>
+ <div class="card" id="birdbox" hidden><p><b>1.</b> Choose a camera. It opens in your web browser.</p>
+  <div class="row"><button data-bird="explore">Birds on Explore.org</button><button data-bird="cornell">Cornell bird cams</button><button data-bird="eagles">Bald eagles</button></div>
+  <p style="margin:0"><b>2.</b> Come back to this window and press <b>Show my computer on the TV</b>. Then make the birds fill your screen.</p></div>
+ <button class="big" id="sites"><b>Websites</b><span>Your favorite websites, all in one place.</span></button>
+ <details><summary>Something isn't working</summary><div class="card">
+  <ul><li><b>The TV isn't found:</b> turn the TV off and on, wait a minute, then press Look again. Turn off any VPN on this computer.</li>
+  <li><b>The TV stays blank:</b> run the Easy TV Cast setup file again and choose Yes when Windows asks for permission.</li>
+  <li><b>Netflix shows a black picture:</b> Netflix and similar services block this. Use their app on the TV.</li>
+  <li><b>Sound comes from two places:</b> turn the computer's sound down.</li></ul>
+  <p>If a helper gives you the TV's number (IP address), type it here:</p>
+  <form id="ipform"><input id="ip" aria-label="TV IP address" placeholder="For example 192.168.1.42"><button>Connect</button></form></div></details>
+</div>
+
+<div id="web" hidden>
+ <button id="webback" style="margin-bottom:18px">← Back</button>
+ <h1>Websites</h1><p id="filterstate" role="status">Checking the safety filter…</p>
+ <form id="siteform"><input id="site" aria-label="Website address" placeholder="Type or paste a web address"><div class="row" style="margin:0"><button class="go" id="siteget">See its links</button><button type="button" id="favadd">★ Save as favorite</button></div></form>
+ <p style="margin-top:14px">For example: <a href="#" data-ex>https://www.nps.gov/subjects/watchingwildlife/webcams.htm</a></p>
+ <div class="card"><h2>★ My favorites</h2><p id="nofav" style="margin:0">None yet. Type an address above, then press Save as favorite.</p><ul id="saved" style="padding:0;margin:0"></ul></div>
+ <div class="card" id="siteout" hidden><h2 id="sitename"></h2>
+  <div class="row"><button id="sitetv" class="go">Show on TV</button><button id="siteview">Show page here</button><button id="sitesave">★ Save as favorite</button></div>
+  <iframe id="frame" title="Website" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" allow="fullscreen" referrerpolicy="no-referrer" hidden></iframe>
+  <p id="verdict" hidden></p><input id="filter" aria-label="Find a link" placeholder="Find a link by name">
+  <p id="sitenote"></p><ul id="blocked"></ul><ul id="links"></ul></div>
+ <details><summary>Check the safety filter</summary><p>Links to known scam and virus sites are blocked. No filter catches everything. This test uses a harmless practice site.</p><button id="safedemo">Run the test</button></details>
+</div>
+
+<div id="playing" hidden>
+ <div class="card ok" role="status"><h1 id="what"></h1><p id="now" style="margin:0"></p></div>
+ <button class="stop" id="stop">Stop</button>
+ <p id="tip" hidden>The TV is several seconds behind your computer. That's normal. You can make this window small and use your computer as usual.</p>
+ <div class="row" id="steps"><button data-step="-1">Previous</button><button data-step="1">Next</button></div>
+ <div class="row" id="keys"><button data-c="back">Go back a little</button><button data-c="toggle" id="toggle">Pause</button><button data-c="forward">Skip ahead</button></div>
+ <h2>TV volume</h2>
+ <div class="row"><button data-c="voldown">Quieter</button><button data-c="volup">Louder</button><button data-c="mute">Sound off / on</button></div>
+</div>
+</main><script>
+const $=id=>document.getElementById(id),H={'X-Token':'__TOKEN__','Content-Type':'application/json'};
+let S=null,tv=null,local='',lost=0,keys={},busy=false,web=false,site=null;
+try{tv=localStorage.tv||null}catch{}
+const choose=id=>{tv=id;try{localStorage.tv=id}catch{}};
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+function changed(k,v){v=JSON.stringify(v);if(keys[k]===v)return false;keys[k]=v;return true}
+function text(id,t){if($(id).textContent!==t)$(id).textContent=t}
+async function post(path,body={}){local='';try{const r=await fetch('/api/'+path,{method:'POST',headers:H,body:JSON.stringify(body)}),d=await r.json();if(!r.ok)local=d.error;await tick();return r.ok?d:null}catch{lost=9;draw()}}
+async function tick(){try{const r=await fetch('/api/state',{headers:H});if(!r.ok)throw 0;S=await r.json();lost=0}catch{lost++}draw()}
+function draw(){
+ const msg=lost>2?'Easy TV Cast has closed. Close this window, then double-click its picture on your desktop.':local||(S&&S.phase=='error'?S.error:'');
+ $('err').hidden=!msg;text('err',msg);if(!S)return;
+ const live=S.phase!='idle'&&S.phase!='error';$('home').hidden=live||web;$('web').hidden=live||!web;$('playing').hidden=!live;
+ const cur=S.tvs.find(t=>t.id==tv)||S.tvs[0],n=S.tvs.length;if(cur&&!tv)tv=cur.id;
+ $('tvcard').classList.toggle('ok',!!n);
+ text('tvhead',n?'Ready: '+cur.name:S.scanning?'Looking for your TV…':"Can't find your TV yet");
+ text('tvtext',n>1?'Choose which TV to use:':n?'Choose what to show on it.':S.scanning?'This can take a few seconds.':'');
+ $('tvhelp').hidden=!!n||S.scanning;$('scan').hidden=!!n||S.scanning;$('tvs').hidden=n<2;
+ if(changed('tvs',[S.tvs,cur&&cur.id]))$('tvs').replaceChildren(...S.tvs.map(t=>{const b=el('button',{textContent:(t.id==cur.id?'✓ ':'')+t.name,className:t.id==cur.id?'on':'',onclick:()=>{choose(t.id);draw()}});b.setAttribute('aria-pressed',t.id==cur.id);return b}));
+ const m=Math.max(1,S.screens.length);
+ if(changed('screens',[m,!!n]))$('screens').replaceChildren(...Array.from({length:m},(_,i)=>el('button',{className:'big go',disabled:!n,onclick:()=>post('screen',{index:i,tv:use()})},el('b',{textContent:m>1?`Show computer screen ${i+1} on the TV`:'Show my computer on the TV'}),el('span',{textContent:'The TV shows whatever is on your screen, with sound.'}))));
+ $('files').disabled=!n||busy;
+ if(!live)return;
+ const L=S.live||{},on=S.phase=='casting',scr=S.current.kind=='screen',still=scr||S.current.kind=='image'||S.current.kind=='web',at=S.items.findIndex(i=>i.id==S.current.id);
+ text('what',S.phase=='converting'?`Getting it ready: ${S.progress}% done`:!on?'One moment please…':L.state=='paused'?'Paused':'Now on '+S.tv.name);
+ text('now',S.current.name+(at>=0&&S.items.length>1?` (${at+1} of ${S.items.length})`:''));
+ text('toggle',L.state=='paused'?'Play':'Pause');$('tip').hidden=!scr;$('keys').hidden=still;$('steps').hidden=at<0||S.items.length<2;
+ for(const b of document.querySelectorAll('[data-c]'))b.disabled=!on;
+ for(const b of document.querySelectorAll('[data-step]'))b.disabled=!S.items[at+ +b.dataset.step];
+}
+const use=()=>(S.tvs.find(t=>t.id==tv)||S.tvs[0]||{}).id;
+$('scan').onclick=()=>post('scan');$('stop').onclick=()=>post('command',{name:'stop'});
+$('files').onclick=async()=>{busy=true;draw();await post('files',{tv:use()});busy=false;draw()};
+$('birds').onclick=()=>{const h=$('birdbox').hidden=!$('birdbox').hidden;$('birds').setAttribute('aria-expanded',!h)};
+for(const b of document.querySelectorAll('[data-bird]'))b.onclick=()=>post('open',{name:b.dataset.bird});
+for(const b of document.querySelectorAll('[data-c]'))b.onclick=()=>post('command',{name:b.dataset.c});
+for(const b of document.querySelectorAll('[data-step]'))b.onclick=()=>post('step',{by:+b.dataset.step});
+$('ipform').onsubmit=async e=>{e.preventDefault();const d=await post('tv',{host:$('ip').value});if(d){choose(d.id);$('ip').value='';draw()}};
+// ---- websites
+const show=on=>{web=on;local='';draw();scrollTo(0,0);if(on)loadSaved()};
+$('sites').onclick=()=>show(true);$('webback').onclick=()=>show(false);
+const toTV=url=>use()?post('page',{url,tv:use()}):(local="The TV isn't ready yet. Press Back, then Look again.",draw());
+async function loadSaved(extra={}){const d=await post('sites',extra);if(!d)return;
+ $('filterstate').textContent=d.filter?'✓ Safety filter is on':'Safety filter is OFF: links are not being checked';$('filterstate').style.cssText='font-weight:600;color:var(--'+(d.filter?'go':'stop')+')';
+ $('nofav').hidden=!!d.sites.length;$('saved').replaceChildren(...d.sites.map(s=>el('li',{className:'site'},el('b',{textContent:s.title}),...(s.title==s.url?[]:[el('small',{textContent:s.url})]),el('div',{className:'row'},
+  el('button',{textContent:'Open on computer',ariaLabel:'Open '+s.title+' on computer',onclick:()=>post('visit',{url:s.url})}),el('button',{textContent:'Show on TV',ariaLabel:'Show '+s.title+' on TV',onclick:()=>toTV(s.url)}),
+  el('button',{textContent:'See its links',ariaLabel:'See links on '+s.title,onclick:()=>getSite(s.url)}),el('button',{textContent:'Remove',ariaLabel:'Remove '+s.title+' from favorites',onclick:()=>loadSaved({forget:s.url})})))));return d}
+async function getSite(url,demo){$('site').value=demo?'':url;$('siteget').disabled=true;$('siteout').hidden=true;$('siteget').textContent='Reading…';
+ const d=await post('site',demo?{demo:true}:{url});$('siteget').disabled=false;$('siteget').textContent='See its links';if(!d){scrollTo(0,0);return}
+ site=d;$('siteout').hidden=false;$('sitename').textContent=d.title;$('filter').value='';$('frame').hidden=true;$('frame').removeAttribute('src');$('siteview').textContent=d.embeds?'Show page here':'Open on computer';
+ for(const k of['sitetv','siteview','sitesave'])$(k).hidden=!!demo;
+ const bad=d.unchecked||d.demo=='fail';$('verdict').hidden=!demo&&!d.unchecked;$('verdict').style.cssText='font-weight:600;color:var(--'+(bad?'stop':'go')+')';
+ $('verdict').textContent=d.unchecked?"This website couldn't be safety checked. Be careful with it.":d.demo=='pass'?'The filter is working: it caught the practice site.':"The filter did NOT catch the practice site, so don't rely on it right now.";
+ $('blocked').replaceChildren(...d.blocked.map(x=>el('li',{className:'site'},el('b',{textContent:'Blocked: '+x.name}),el('small',{textContent:x.host+', known scam or virus site'}))));drawLinks();$('siteout').scrollIntoView()}
+function drawLinks(){const q=$('filter').value.toLowerCase(),L=site.links.filter(x=>(x.name+' '+x.url).toLowerCase().includes(q));
+ $('sitenote').textContent=[`${L.length} link${L.length==1?'':'s'}`,site.blocked.length?`${site.blocked.length} blocked as unsafe`:'',site.more?`${site.more} more not shown`:''].filter(Boolean).join(', ')+(site.links.length?'':". This app can't read the links on some websites.");
+ $('links').replaceChildren(...L.map(x=>el('li',{className:'site'},el('b',{textContent:x.name}),el('small',{textContent:x.host+(x.checked?'':', not safety checked')}),el('div',{className:'row'},
+  el('button',{textContent:'Show on TV',ariaLabel:'Show '+x.name+' on TV',onclick:()=>toTV(x.url)}),el('button',{textContent:'Open on computer',ariaLabel:'Open '+x.name+' on computer',onclick:()=>post('visit',{url:x.url})}),el('button',{textContent:'See its links',ariaLabel:'See links on '+x.name,onclick:()=>getSite(x.url)})))))}
+$('siteform').onsubmit=e=>{e.preventDefault();if($('site').value.trim())getSite($('site').value)};$('filter').oninput=drawLinks;
+for(const a of document.querySelectorAll('[data-ex]'))a.onclick=e=>{e.preventDefault();getSite(e.target.textContent)};
+$('safedemo').onclick=()=>getSite('',true);$('sitetv').onclick=()=>toTV(site.url);
+const saveFav=async(b,url,title)=>{const old=b.textContent;b.disabled=true;const d=await loadSaved({save:url,title});b.textContent=d?'✓ Saved':old;b.disabled=false;setTimeout(()=>b.textContent='★ Save as favorite',2500);return d};
+$('sitesave').onclick=()=>saveFav($('sitesave'),site.url,site.title);
+$('favadd').onclick=async()=>{const u=$('site').value.trim();if(!u){$('site').focus();return}if(await saveFav($('favadd'),u,u.replace(/^https?:\/\/(www\.)?/i,'').replace(/\/$/,'')))$('site').value=''};
+$('siteview').onclick=()=>{if(!site.embeds)return post('visit',{url:site.url});const h=$('frame').hidden;$('frame').hidden=!h;if(h)$('frame').src=site.url;else $('frame').removeAttribute('src');$('siteview').textContent=h?'Hide page':'Show page here'};
+new MutationObserver(()=>{if(!$('err').hidden)$('err').scrollIntoView({block:'nearest'})}).observe($('err'),{childList:true,attributes:true});
+tick();setInterval(tick,1000);
+</script></body></html>
