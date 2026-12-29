@@ -23,7 +23,8 @@ ol,ul{margin:0 0 14px;padding-left:1.3em}li{margin-bottom:8px}
 summary{cursor:pointer;padding:12px 0;font-weight:600}
 input{border:2px solid var(--line);border-radius:14px;padding:12px 16px;min-height:60px;width:100%;margin-bottom:12px;background:var(--card)}
 .site{border-top:2px solid var(--line);padding:16px 0;list-style:none}.site b{overflow-wrap:anywhere}.site small{display:block;color:var(--soft);font-size:18px;margin-bottom:10px}
-.site .row{margin:0}#links,#blocked{padding:0}#blocked .site{color:var(--stop)}iframe{width:100%;height:62vh;border:2px solid var(--line);border-radius:14px;background:#fff;margin-bottom:16px}
+.site .row{margin:0}select{font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 16px;min-height:60px}.score{display:flex;justify-content:space-between;gap:16px;font-weight:600}.live{color:var(--go)!important;font-weight:700}
+#links,#blocked{padding:0}#blocked .site{color:var(--stop)}iframe{width:100%;height:62vh;border:2px solid var(--line);border-radius:14px;background:#fff;margin-bottom:16px}
 #now{font-size:28px;font-weight:600;overflow-wrap:anywhere}
 </style></head><body><main>
 <p class="card err" id="err" role="alert" hidden></p>
@@ -33,12 +34,13 @@ input{border:2px solid var(--line);border-radius:14px;padding:12px 16px;min-heig
   <div id="tvhelp" hidden><ol style="margin-top:10px"><li>Turn the TV on.</li><li>Check that this computer and the TV use the same Wi-Fi.</li><li>Press the button below.</li></ol></div>
   <div class="row" id="tvs" style="margin:12px 0 0" hidden></div>
   <button id="scan" style="margin-top:12px" hidden>Look again</button></div>
- <div id="screens"></div>
- <button class="big" id="files"><b>Play a video, music or photos</b><span>Choose files that are saved on this computer.</span></button>
- <button class="big" id="birds" aria-expanded="false"><b>Bird cameras</b><span>Watch live birds on the TV.</span></button>
+ <button class="big go" id="gamesbtn"><b>Today's games</b><span>Scores, times and channels.</span></button>
+ <button class="big go" id="birds" aria-expanded="false"><b>Bird cameras</b><span>Watch live birds on the TV.</span></button>
  <div class="card" id="birdbox" hidden><p><b>1.</b> Choose a camera. It opens in your web browser.</p>
   <div class="row"><button data-bird="explore">Birds on Explore.org</button><button data-bird="cornell">Cornell bird cams</button><button data-bird="eagles">Bald eagles</button></div>
-  <p style="margin:0"><b>2.</b> Come back to this window and press <b>Show my computer on the TV</b>. Then make the birds fill your screen.</p></div>
+  <p><b>2.</b> Come back to this window and press this button. Then make the birds fill your screen.</p><div data-screens></div></div>
+ <div data-screens></div>
+ <button class="big" id="files"><b>Play a video, music or photos</b><span>Choose files that are saved on this computer.</span></button>
  <button class="big" id="sites"><b>Websites</b><span>Your favorite websites, all in one place.</span></button>
  <details><summary>Something isn't working</summary><div class="card">
   <ul><li><b>The TV isn't found:</b> turn the TV off and on, wait a minute, then press Look again. Turn off any VPN on this computer.</li>
@@ -63,6 +65,13 @@ input{border:2px solid var(--line);border-radius:14px;padding:12px 16px;min-heig
  <details><summary>Check the safety filter</summary><p>Links to known scam and virus sites are blocked. No filter catches everything. This test uses a harmless practice site.</p><button id="safedemo">Run the test</button></details>
 </div>
 
+<div id="gamepage" hidden>
+ <button id="gameback" style="margin-bottom:18px">← Back</button>
+ <h1>Today's games</h1><p>To watch one on the TV, open it on this computer, then come back here and press this button. Some channels need a subscription.</p><div data-screens></div>
+ <label for="league">Show</label> <select id="league"><option value="">All sports</option></select>
+ <p id="gamenote" role="status" style="margin-top:14px"></p><ul id="games" style="padding:0"></ul>
+</div>
+
 <div id="playing" hidden>
  <div class="card ok" role="status"><h1 id="what"></h1><p id="now" style="margin:0"></p></div>
  <button class="stop" id="stop">Stop</button>
@@ -74,7 +83,7 @@ input{border:2px solid var(--line);border-radius:14px;padding:12px 16px;min-heig
 </div>
 </main><script>
 const $=id=>document.getElementById(id),H={'X-Token':'__TOKEN__','Content-Type':'application/json'};
-let S=null,tv=null,local='',lost=0,keys={},busy=false,web=false,site=null;
+let S=null,tv=null,local='',lost=0,keys={},busy=false,web=false,site=null,gamesOn=false,G=null,gamesAt=0;
 try{tv=localStorage.tv||null}catch{}
 const choose=id=>{tv=id;try{localStorage.tv=id}catch{}};
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
@@ -85,7 +94,7 @@ async function tick(){try{const r=await fetch('/api/state',{headers:H});if(!r.ok
 function draw(){
  const msg=lost>2?'Easy TV Cast has closed. Close this window, then double-click its picture on your desktop.':local||(S&&S.phase=='error'?S.error:'');
  $('err').hidden=!msg;text('err',msg);if(!S)return;
- const live=S.phase!='idle'&&S.phase!='error';$('home').hidden=live||web;$('web').hidden=live||!web;$('playing').hidden=!live;
+ const live=S.phase!='idle'&&S.phase!='error';$('home').hidden=live||web||gamesOn;$('gamepage').hidden=live||!gamesOn;$('web').hidden=live||!web;$('playing').hidden=!live;
  const cur=S.tvs.find(t=>t.id==tv)||S.tvs[0],n=S.tvs.length;if(cur&&!tv)tv=cur.id;
  $('tvcard').classList.toggle('ok',!!n);
  text('tvhead',n?'Ready: '+cur.name:S.scanning?'Looking for your TV…':"Can't find your TV yet");
@@ -93,7 +102,7 @@ function draw(){
  $('tvhelp').hidden=!!n||S.scanning;$('scan').hidden=!!n||S.scanning;$('tvs').hidden=n<2;
  if(changed('tvs',[S.tvs,cur&&cur.id]))$('tvs').replaceChildren(...S.tvs.map(t=>{const b=el('button',{textContent:(t.id==cur.id?'✓ ':'')+t.name,className:t.id==cur.id?'on':'',onclick:()=>{choose(t.id);draw()}});b.setAttribute('aria-pressed',t.id==cur.id);return b}));
  const m=Math.max(1,S.screens.length);
- if(changed('screens',[m,!!n]))$('screens').replaceChildren(...Array.from({length:m},(_,i)=>el('button',{className:'big go',disabled:!n,onclick:()=>post('screen',{index:i,tv:use()})},el('b',{textContent:m>1?`Show computer screen ${i+1} on the TV`:'Show my computer on the TV'}),el('span',{textContent:'The TV shows whatever is on your screen, with sound.'}))));
+ if(changed('screens',[m,!!n]))for(const box of document.querySelectorAll('[data-screens]'))box.replaceChildren(...Array.from({length:m},(_,i)=>el('button',{className:'big',disabled:!n,onclick:()=>post('screen',{index:i,tv:use()})},el('b',{textContent:m>1?`Show computer screen ${i+1} on the TV`:'Show my computer on the TV'}),el('span',{textContent:'The TV shows whatever is on your screen, with sound.'}))));
  $('files').disabled=!n||busy;
  if(!live)return;
  const L=S.live||{},on=S.phase=='casting',scr=S.current.kind=='screen',still=scr||S.current.kind=='image'||S.current.kind=='web',at=S.items.findIndex(i=>i.id==S.current.id);
@@ -111,6 +120,19 @@ for(const b of document.querySelectorAll('[data-bird]'))b.onclick=()=>post('open
 for(const b of document.querySelectorAll('[data-c]'))b.onclick=()=>post('command',{name:b.dataset.c});
 for(const b of document.querySelectorAll('[data-step]'))b.onclick=()=>post('step',{by:+b.dataset.step});
 $('ipform').onsubmit=async e=>{e.preventDefault();const d=await post('tv',{host:$('ip').value});if(d){choose(d.id);$('ip').value='';draw()}};
+// ---- games
+const showGames=on=>{gamesOn=on;local='';draw();scrollTo(0,0);if(on)loadGames()};
+$('gamesbtn').onclick=()=>showGames(true);$('gameback').onclick=()=>showGames(false);
+async function loadGames(){gamesAt=Date.now();if(!G)$('gamenote').textContent='Loading games…';const d=await post('games');if(d)G=d;else if(!G)$('gamenote').textContent='';drawGames()}
+function drawGames(){if(!G)return;const today=new Date().toDateString(),all=G.games.filter(g=>g.state=='in'||new Date(g.date).toDateString()==today),names=[...new Set(all.map(g=>g.league))];
+ if(changed('leagues',names)){const old=$('league').value;$('league').replaceChildren(el('option',{value:'',textContent:'All sports'}),...names.map(n=>el('option',{value:n,textContent:n})));$('league').value=names.includes(old)?old:''}
+ const L=all.filter(g=>!$('league').value||g.league==$('league').value);
+ $('gamenote').textContent=(L.length?`${L.length} game${L.length==1?'':'s'} today`:'No games today.')+(G.missing.length?`. Couldn't load: ${G.missing.join(', ')}.`:'');
+ if(changed('games',L))$('games').replaceChildren(...L.map(g=>{const pre=g.state=='pre',w=g.watch.find(x=>x.url),row=(t)=>el('div',{className:'score'},el('span',{textContent:t.name}),el('span',{textContent:pre?'':t.score})),name=g.away.name+' at '+g.home.name;
+  const time=new Date(g.date).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  return el('li',{className:'site'},row(g.away),row(g.home),el('small',{className:g.state=='in'?'live':'',textContent:g.league+', '+(pre?time:g.state=='in'?'live now, '+g.detail:g.detail)}),el('small',{textContent:g.watch.length?'On '+g.watch.map(x=>x.name).join(', '):'Channel not listed'}),
+   el('div',{className:'row'},...(g.state!='post'&&w?[el('button',{textContent:'Watch on '+w.name,ariaLabel:'Watch '+name+' on '+w.name,onclick:()=>post('visit',{url:w.url})})]:g.page?[el('button',{textContent:'Game page',ariaLabel:'Game page for '+name,onclick:()=>post('visit',{url:g.page})})]:[])))}))}
+$('league').onchange=drawGames;setInterval(()=>{if(gamesOn&&!document.hidden&&Date.now()-gamesAt>45000)loadGames()},5000);
 // ---- websites
 const show=on=>{web=on;local='';draw();scrollTo(0,0);if(on)loadSaved()};
 $('sites').onclick=()=>show(true);$('webback').onclick=()=>show(false);

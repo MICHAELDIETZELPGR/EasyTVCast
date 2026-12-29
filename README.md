@@ -17,9 +17,10 @@ That's all. There is now an **Easy TV Cast** picture on your desktop.
 2. Double-click **Easy TV Cast** on the desktop.
 3. Wait until it says **Ready** and the name of your TV.
 4. Press one of the big buttons:
+   - **Today's games**: scores, times and channels for the major US leagues, college sports and the Premier League. Games open on the computer, and some channels need a subscription.
+   - **Bird cameras**: live birds from around the world.
    - **Show my computer on the TV**: the TV shows whatever is on your screen.
    - **Play a video, music or photos**: choose files saved on your computer.
-   - **Bird cameras**: live birds from around the world.
    - **Websites**: type an address and press **Save as favorite** to keep it. Each favorite can be opened on the computer, shown on the TV or searched for links. Links to known scam and virus sites are blocked, but no filter catches everything.
 5. Press the big red **Stop** button when you've finished.
 
@@ -49,6 +50,7 @@ Open Windows **Settings > Apps > Installed apps**, find **Easy TV Cast** and cho
 - **Installs to:** `%LOCALAPPDATA%\Programs\EasyTVCast`, for the current person only.
 - **Firewall:** setup adds one incoming rule, for this app only, that accepts connections only from the same local network. That includes networks Windows marks as Public. Uninstalling removes it.
 - **Websites page:** site names are checked with Cloudflare's malware and phishing filter. Pages sent to a Chromecast are opened by DashCast, a free public cast app, which sees the address.
+- **Today's games:** comes from ESPN's public scoreboard feed. It isn't an official service for apps, so it could change or stop.
 - **Privacy:** there are no accounts and no tracking. While something is showing, other devices on the network could fetch that one item, but only if they know its random address.
 - **Logs:** `app-log.txt`, `screen-log.txt` and `web-log.txt` in the `logs` folder where it's installed.
 - **Build:** run `powershell -ExecutionPolicy Bypass -File build.ps1`. The setup file appears in `dist`.

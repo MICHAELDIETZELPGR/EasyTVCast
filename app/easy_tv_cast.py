@@ -23,7 +23,7 @@ import web_tools
 ROKU_CHANNEL = "782875"          # Media Assistant, Roku Channel Store
 ROKU_PORT = 8060
 HLS = "application/x-mpegURL"
-UI_PORT, MEDIA_PORT = 8775, 8776
+UI_PORT, MEDIA_PORT = int(os.environ.get("EASYTVCAST_PORT", 8775)), 8776      # tests use their own port
 WINDOWS = sys.platform == "win32"
 NO_WINDOW = {"creationflags": 0x08000000} if WINDOWS else {}
 HERE = Path(__file__).resolve().parent
@@ -819,6 +819,8 @@ class PanelHandler(BaseHTTPRequestHandler):
                 webbrowser.open(url)
             elif self.path == "/api/page":
                 APP.show_page(d["url"], d.get("tv"))
+            elif self.path == "/api/games":
+                out["games"], out["missing"] = web_tools.all_games()
             elif self.path == "/api/site":
                 out = web_tools.safety_demo() if d.get("demo") else web_tools.read_site(d["url"])
             elif self.path == "/api/sites":
@@ -936,11 +938,11 @@ def main():
         sys.stdout = sys.stderr = open(LOGS / "app-log.txt", "w", encoding="utf-8", buffering=1)
     if already_running():
         return None if "--no-window" in sys.argv else open_window(f"http://127.0.0.1:{UI_PORT}/")
-    for old in Path(tempfile.gettempdir()).glob("easytvcast_*"):    # left behind by a crash or power cut
+    local = "--local" in sys.argv                 # for testing: stay off the network
+    for old in [] if local else Path(tempfile.gettempdir()).glob("easytvcast_*"):    # left by a crash or power cut
         shutil.rmtree(old, ignore_errors=True)
     WORK = Path(tempfile.mkdtemp(prefix="easytvcast_"))
     APP = App()
-    local = "--local" in sys.argv                 # for testing: stay off the network
     APP.media_port = serve("127.0.0.1" if local else "0.0.0.0", MEDIA_PORT, MediaHandler)
     url = f"http://127.0.0.1:{serve('127.0.0.1', UI_PORT, PanelHandler)}/"
     if not local:

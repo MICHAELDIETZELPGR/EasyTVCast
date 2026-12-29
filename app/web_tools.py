@@ -1,4 +1,4 @@
-"""Website link lists and link safety checks."""
+"""Website link lists, link safety checks and today's games."""
 import base64, concurrent.futures, html.parser, http.client, http.cookiejar, ipaddress, json, re
 import socket, ssl, struct, threading, time
 import urllib.error, urllib.parse, urllib.request
@@ -330,3 +330,77 @@ def forget_site(url):
 def write_sites(sites):
     SITES_FILE.parent.mkdir(parents=True, exist_ok=True)
     SITES_FILE.write_text(json.dumps(sites, indent=1), encoding="utf-8")
+
+
+# ---------------------------------------------------------------- games
+
+LEAGUES = {"NFL": "football/nfl", "NBA": "basketball/nba", "NHL": "hockey/nhl", "MLB": "baseball/mlb",
+           "College football": "football/college-football",
+           "College basketball": "basketball/mens-college-basketball",
+           "Premier League": "soccer/eng.1", "MLS": "soccer/usa.1"}
+WATCH = [("espn", "https://www.espn.com/watch/"), ("abc", "https://abc.com/watch-live"),
+         ("sec network", "https://www.espn.com/watch/"), ("acc network", "https://www.espn.com/watch/"),
+         ("fs1", "https://www.foxsports.com/live"), ("fs2", "https://www.foxsports.com/live"),
+         ("fox", "https://www.foxsports.com/live"), ("paramount", "https://www.paramountplus.com/"),
+         ("cbs", "https://www.cbssports.com/watch/"), ("peacock", "https://www.peacocktv.com/"),
+         ("nbc", "https://www.nbc.com/live"), ("usa net", "https://www.usanetwork.com/live"),
+         ("prime", "https://www.primevideo.com/"), ("netflix", "https://www.netflix.com/"),
+         ("apple", "https://tv.apple.com/"), ("youtube", "https://www.youtube.com/"),
+         ("nfl net", "https://www.nfl.com/network/watch/nfl-network-live"),
+         ("nba", "https://www.nba.com/watch"), ("mlb", "https://www.mlb.com/tv"), ("nhl", "https://www.nhl.com/")]
+GAMES = {}
+
+
+def games(league):
+    """Schedule and scores from ESPN's public scoreboard feed (free, but not an official API)."""
+    if league not in LEAGUES:
+        raise WebError("Unknown league.")
+    hit = GAMES.get(league)
+    if hit and time.time() - hit[1] < 30:
+        return hit[0]
+    try:
+        req = urllib.request.Request(
+            f"https://site.api.espn.com/apis/site/v2/sports/{LEAGUES[league]}/scoreboard", headers=AGENT)
+        with urllib.request.urlopen(req, timeout=12) as r:
+            events = json.load(r).get("events") or []
+    except (OSError, ValueError):
+        raise WebError("Couldn't load the schedule. Check your internet connection and try again.")
+    out = []
+    for e in events:
+        try:
+            game = e["competitions"][0]
+            side = {c["homeAway"]: c for c in game["competitors"]}
+            names = [n for b in game.get("broadcasts") or [] for n in b.get("names") or []]
+            names += [(g.get("media") or {}).get("shortName") for g in game.get("geoBroadcasts") or []]
+            names = list(dict.fromkeys(n for n in names if n))
+            watch = []
+            for n in names:
+                link = next((u for key, u in WATCH if n.lower().startswith(key)), None)
+                watch.append({"name": n, "url": link})
+            team = lambda c: {"name": c["team"]["displayName"], "score": str(c.get("score") or "")}
+            kind = (e.get("status") or game["status"])["type"]
+            out.append({"league": league, "date": e["date"], "state": kind["state"], "detail": kind.get("shortDetail", ""),
+                        "away": team(side["away"]), "home": team(side["home"]), "watch": watch,
+                        "page": next((x["href"] for x in e.get("links") or []
+                                      if str(x.get("href", "")).startswith("https://")), None)})
+        except (KeyError, IndexError, TypeError):
+            continue
+    out.sort(key=lambda g: ({"in": 0, "pre": 1}.get(g["state"], 2), g["date"]))
+    GAMES[league] = (out, time.time())
+    return out
+
+
+def all_games():
+    """Every league at once, live games first. Leagues that don't answer are named in 'missing'."""
+    def one(league):
+        try:
+            return games(league)
+        except WebError:
+            return None
+    with concurrent.futures.ThreadPoolExecutor(len(LEAGUES)) as pool:
+        found = dict(zip(LEAGUES, pool.map(one, LEAGUES)))
+    if all(v is None for v in found.values()):
+        raise WebError("Couldn't load the games. Check your internet connection and try again.")
+    out = [g for v in found.values() for g in v or []]
+    out.sort(key=lambda g: ({"in": 0, "pre": 1}.get(g["state"], 2), g["date"]))
+    return out, [k for k, v in found.items() if v is None]

@@ -1,12 +1,13 @@
 """Runs the real app against a pretend Roku TV on this computer. Nothing reaches a real TV.
-   python tests/test_app.py [path to python.exe] [path to easy_tv_cast.py]     (Close Easy TV Cast first.)"""
-import json, re, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
+   python tests/test_app.py [path to python.exe] [path to easy_tv_cast.py]"""
+import json, os, re, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PY = sys.argv[1] if len(sys.argv) > 1 else sys.executable
 APP = sys.argv[2] if len(sys.argv) > 2 else str(ROOT / "app" / "easy_tv_cast.py")
+os.environ["EASYTVCAST_PORT"] = "8785"       # so a copy that is already open is left alone
 sys.path.insert(0, str(ROOT / "app"))
 import easy_tv_cast as engine
 
@@ -100,13 +101,20 @@ def engine_tests(tmp):
     web_tools.SITES_FILE = tmp / "sites.json"; web_tools.SAFETY.host = lambda name: "bad" if "evil" in name else "ok"
     web_tools.save_site("birds.example", "Birds"); saved = web_tools.load_sites(); web_tools.forget_site(saved[0]["url"])
     check("websites are saved and removed", saved == [{"url": "https://birds.example", "title": "Birds"}] and not web_tools.load_sites())
+    def fake(league):
+        if league == "NHL":
+            raise web_tools.WebError("down")
+        return [{"league": league, "state": "in" if league == "NBA" else "pre", "date": "2026-01-01"}]
+    real, web_tools.games = web_tools.games, fake
+    found, missing = web_tools.all_games(); web_tools.games = real
+    check("all games together, live first", len(found) == 7 and found[0]["league"] == "NBA" and missing == ["NHL"])
     out = web_tools.sort_links("https://a.example/", "A", [("/cam", "Cam"), ("https://evil.example/", "Bad")], "https://a.example/", True)
     check("unsafe links are blocked", [x["url"] for x in out["links"]] == ["https://a.example/cam"] and len(out["blocked"]) == 1)
 
 
 def program_tests():
     proc = subprocess.Popen([PY, APP, "--no-window", "--local"])
-    base = "http://127.0.0.1:8775"
+    base = "http://127.0.0.1:8785"
 
     def up():
         try:
@@ -143,7 +151,7 @@ def program_tests():
 
 if __name__ == "__main__":
     if engine.already_running():
-        sys.exit("Close Easy TV Cast first.")
+        sys.exit("Another test is still running.")
     ThreadingHTTPServer.allow_reuse_address = False
     threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", 8060), FakeRoku).serve_forever, daemon=True).start()
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
